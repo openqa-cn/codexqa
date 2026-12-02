@@ -11,7 +11,7 @@ Sample HTML used as screenshots in the repository README. Most are **illustratio
 | `code-analyzer.html` / `.png` | `codexqa-code-analyzer` | Bilingual wrapper. `.png` is the Chinese homepage (Chinese chrome + `checkout-change-impact.zh.svg`). `code-analyzer-en.png` is the same page with EN selected and the published English SVG; the root English README uses that shot |
 | `change-impact.html` / `.png` | `codexqa-change-analysis` | Homepage illustration in the shared light report chrome (inventory-service hold and refund). The skill template itself stays the terminal skin. The report body is English. PNG is a **4:3** crop. Root README sections use this shot |
 | `rootcause.html` / `.png` | `codexqa-rootcause-analyzer` | Bilingual RCA sample (English `report.md` headings + Chinese twins); native delivery is Markdown + `report.html` |
-| `ra-register.html` / `.png` | `codexqa-requirement-analyzer` | Sample gap/conflict register |
+| `ra-register.html` / `.png` | `codexqa-requirement-analyzer` | Sample gap/conflict register. `.png` is the Chinese homepage. `ra-register-en.png` is the same page with EN selected; the root English README uses that shot |
 | `testcase-report.html` / `.png` | `codexqa-testcase-generator` | `generate_case_report.py --run-dir` (Web / Server / APP aggregate). `.png` is the Chinese homepage. `testcase-report-en.png` is the same page with EN selected; the root English README uses that shot |
 | `testdata-writeback.html` / `.png` | `codexqa-testdata-generator` | `{placeholder}` replaced with a backend-returned id |
 | `testcase-sample.html` / `.png` | `codexqa-testcase-generator` | Extra: one V56 server-end case table |

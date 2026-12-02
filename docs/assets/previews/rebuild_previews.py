@@ -272,73 +272,93 @@ def write_rootcause():
 
 
 def write_ra():
+    lang = "zh"
+    kind_conflict = bi("冲突", "Conflict", lang)
+    kind_gap = bi("缺口", "Gap", lang)
+    label_id = bi("编号", "ID", lang)
+    label_kind = bi("类型", "Kind", lang)
+    label_missing = bi("缺了什么，或哪里冲突", "What is missing or in conflict", lang)
+    label_check = bi("P0 / P1 校验", "P0 / P1 check", lang)
+
+    def ra_body(kind_html, zh_missing, en_missing, zh_check, en_check):
+        return (
+            '<dl class="kv">'
+            f'<div><dt>{label_id}</dt><dd><code>RA-PLACEHOLDER</code></dd></div>'
+            f'<div><dt>{label_kind}</dt><dd>{kind_html}</dd></div>'
+            '</dl>'
+            f'<h4>{label_missing}</h4>'
+            f'<div class="block"><p class="unit-zh">{zh_missing}</p><p class="unit-en">{en_missing}</p></div>'
+            f'<h4>{label_check}</h4>'
+            f'<div class="block"><p class="unit-zh">{zh_check}</p><p class="unit-en">{en_check}</p></div>'
+        )
+
+    body_01 = ra_body(
+        kind_conflict,
+        "PRD 写预占 15 分钟后过期。接口说明写直到客户端释放。",
+        "PRD says a hold expires after 15 minutes. The API note says until the client releases it.",
+        "创建一笔预占，等 16 分钟再查询。若两处说法仍然不一致，则判定失败。",
+        "Create a hold, wait 16 minutes, call get. Fail if the two sources still disagree.",
+    ).replace("RA-PLACEHOLDER", "RA-01")
+    body_02 = ra_body(
+        kind_gap,
+        "两笔预占同时抢最后一件时会不会超卖，需求里没写。",
+        "Over-sell when two holds race on the last unit is not specified.",
+        '库存为 1 时并发两笔 <code>quantity=1</code>。预期一笔 200、一笔 409。',
+        'Two concurrent <code>quantity=1</code> requests when available=1. Expect one 200 and one 409.',
+    ).replace("RA-PLACEHOLDER", "RA-02")
+    body_03 = ra_body(
+        kind_gap,
+        "预占转成订单的成功指标没有定义。",
+        "No success metric for hold conversion to order.",
+        '在产品给出指标之前，标为 <code>untestable</code>。',
+        'Marked <code>untestable</code> until product names the metric.',
+    ).replace("RA-PLACEHOLDER", "RA-03")
     body = f"""
   <header class="hero">
-    <p class="kicker">codexqa-requirement-analyzer · gap register</p>
-    <h1>Inventory hold v2 — one register, not three lists</h1>
-    <p class="sub">PRD §3 hold rules · API note <code>POST /v1/holds</code> · no SLA</p>
+    <p class="kicker">{bi("codexqa-requirement-analyzer · 缺口登记表", "codexqa-requirement-analyzer · gap register", lang)}</p>
+    <h1>{bi("库存预占 v2 — 一份登记表，不是三张清单", "Inventory hold v2 — one register, not three lists", lang)}</h1>
+    <p class="sub"><span class="unit-zh">PRD §3 预占规则 · 接口说明 <code>POST /v1/holds</code> · 没有 SLA</span><span class="unit-en">PRD §3 hold rules · API note <code>POST /v1/holds</code> · no SLA</span></p>
     <div class="stats">
       <div class="card">
-        <h2>By risk</h2>
+        <h2>{bi("按风险", "By risk", lang)}</h2>
         <div class="chip-row">
           <div class="stat-chip p0"><span class="n">2</span><span class="l">P0</span></div>
           <div class="stat-chip p1"><span class="n">1</span><span class="l">P1</span></div>
         </div>
       </div>
       <div class="card">
-        <h2>Kind</h2>
+        <h2>{bi("类型", "Kind", lang)}</h2>
         <div class="chip-row">
-          <div class="stat-chip"><span class="n">1</span><span class="l">Conflict</span></div>
-          <div class="stat-chip"><span class="n">2</span><span class="l">Gap</span></div>
+          <div class="stat-chip"><span class="n">1</span><span class="l">{kind_conflict}</span></div>
+          <div class="stat-chip"><span class="n">2</span><span class="l">{kind_gap}</span></div>
         </div>
       </div>
     </div>
   </header>
-{toolbar([("all", "All (3)"), ("p0", "P0 (2)"), ("p1", "P1 (1)")])}
+{toolbar([("all", bi("全部 (3)", "All (3)", lang)), ("p0", "P0 (2)"), ("p1", "P1 (1)")])}
   <section class="panel" data-sev-panel="p0">
     <div class="panel-head">
-      <h2><span class="badge pri p0">P0</span> Gap register <span class="count">2</span></h2>
-      <p class="desc">Click a card to expand the conflict or gap and the P0 check</p>
+      <h2><span class="badge pri p0">P0</span> {bi("缺口登记表", "Gap register", lang)} <span class="count">2</span></h2>
+      <p class="desc">{bi("点开卡片查看冲突或缺口，以及 P0 校验", "Click a card to expand the conflict or gap and the P0 check", lang)}</p>
     </div>
     <div class="case-list">
-      {case_card("PRD expiry vs API note until client release", '''<dl class="kv">
-        <div><dt>ID</dt><dd><code>RA-01</code></dd></div>
-        <div><dt>Kind</dt><dd>Conflict</dd></div>
-      </dl>
-      <h4>What is missing or in conflict</h4>
-      <div class="block"><p>PRD says a hold expires after 15 minutes. The API note says until the client releases it.</p></div>
-      <h4>P0 / P1 check</h4>
-      <div class="block"><p>Create a hold, wait 16 minutes, call get. Fail if the two sources still disagree.</p></div>''', badges='<span class="badge pri p0">P0</span><span class="badge type">Conflict</span><span class="badge type">RA-01</span>', pri="P0", cid="ra-01")}
-      {case_card("Last-unit race is not specified", '''<dl class="kv">
-        <div><dt>ID</dt><dd><code>RA-02</code></dd></div>
-        <div><dt>Kind</dt><dd>Gap</dd></div>
-      </dl>
-      <h4>What is missing or in conflict</h4>
-      <div class="block"><p>Over-sell when two holds race on the last unit is not specified.</p></div>
-      <h4>P0 / P1 check</h4>
-      <div class="block"><p>Two concurrent <code>quantity=1</code> requests when available=1. Expect one 200 and one 409.</p></div>''', badges='<span class="badge pri p0">P0</span><span class="badge type">Gap</span><span class="badge type">RA-02</span>', pri="P0", cid="ra-02")}
+      {case_card(bi("PRD 过期时间与「直到客户端释放」冲突", "PRD expiry vs API note until client release", lang), body_01, badges=f'<span class="badge pri p0">P0</span><span class="badge type">{kind_conflict}</span><span class="badge type">RA-01</span>', pri="P0", cid="ra-01")}
+      {case_card(bi("最后一件的并发抢占没有写清", "Last-unit race is not specified", lang), body_02, badges=f'<span class="badge pri p0">P0</span><span class="badge type">{kind_gap}</span><span class="badge type">RA-02</span>', pri="P0", cid="ra-02")}
     </div>
   </section>
   <section class="panel" data-sev-panel="p1">
     <div class="panel-head">
-      <h2><span class="badge pri p1">P1</span> Gap register <span class="count">1</span></h2>
-      <p class="desc">Click a card to expand the gap and the check</p>
+      <h2><span class="badge pri p1">P1</span> {bi("缺口登记表", "Gap register", lang)} <span class="count">1</span></h2>
+      <p class="desc">{bi("点开卡片查看缺口和校验步骤", "Click a card to expand the gap and the check", lang)}</p>
     </div>
     <div class="case-list">
-      {case_card("No success metric for hold conversion", '''<dl class="kv">
-        <div><dt>ID</dt><dd><code>RA-03</code></dd></div>
-        <div><dt>Kind</dt><dd>Gap</dd></div>
-      </dl>
-      <h4>What is missing or in conflict</h4>
-      <div class="block"><p>No success metric for hold conversion to order.</p></div>
-      <h4>P0 / P1 check</h4>
-      <div class="block"><p>Marked <code>untestable</code> until product names the metric.</p></div>''', badges='<span class="badge pri p1">P1</span><span class="badge type">Gap</span><span class="badge type">RA-03</span>', pri="P1", cid="ra-03")}
+      {case_card(bi("预占转订单没有成功指标", "No success metric for hold conversion", lang), body_03, badges=f'<span class="badge pri p1">P1</span><span class="badge type">{kind_gap}</span><span class="badge type">RA-03</span>', pri="P1", cid="ra-03")}
     </div>
   </section>
-  <p class="footer">codexqa-requirement-analyzer · sample register</p>
+  <p class="footer">{bi("codexqa-requirement-analyzer · 登记表样例", "codexqa-requirement-analyzer · sample register", lang)}</p>
 """
     (PREVIEWS / "ra-register.html").write_text(
-        page("ra-report", "需求缺口登记表", "Sample requirements gap register", body, lang="en"),
+        page("ra-report", "需求缺口登记表", "Sample requirements gap register", body, lang=lang),
         encoding="utf-8")
     print("ra-register.html")
 
